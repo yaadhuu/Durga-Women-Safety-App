@@ -11,7 +11,11 @@ from app.schemas.features import ContactCreate, ContactUpdate, ContactResponse
 
 router = APIRouter()
 
-@router.get("/", response_model=List[ContactResponse])
+# FIX: routes were registered as "/" only, so a client requesting "/contacts"
+# (no trailing slash) got a 307 redirect. Harmless on curl, fatal on Flutter
+# Web where browsers refuse to follow redirects during a CORS preflight.
+@router.get("", response_model=List[ContactResponse])
+@router.get("/", response_model=List[ContactResponse], include_in_schema=False)
 def get_contacts(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -20,7 +24,8 @@ def get_contacts(
     contacts = db.query(Contact).filter(Contact.user_id == current_user.id).all()
     return contacts
 
-@router.post("/", response_model=ContactResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=ContactResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=ContactResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
 def create_contact(
     contact_in: ContactCreate,
     db: Session = Depends(get_db),
