@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
-import 'app_models.dart';
+// FIX: app_models.dart lives in lib/models/, not lib/services/ — wrong relative path was a compile error.
+import '../models/app_models.dart';
 import 'api_client.dart';
 
 class AppService {

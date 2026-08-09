@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 class Contact {
   final String id;
   final String name;

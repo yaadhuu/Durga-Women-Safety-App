@@ -19,6 +19,10 @@ class ApiClient {
 
   static ApiClient? _instance;
 
+  // FIX: call sites use ApiClient.instance, but only a private static field
+  // and a factory constructor existed — no public accessor. This was a compile error.
+  static ApiClient get instance => ApiClient();
+
   factory ApiClient() {
     if (_instance != null) return _instance!;
 

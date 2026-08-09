@@ -1,5 +1,3 @@
-import 'package:dio/dio.dart';
-
 import '../models/auth_models.dart';
 import 'api_client.dart';
 
