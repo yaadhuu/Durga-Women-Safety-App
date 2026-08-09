@@ -52,3 +52,5 @@ backend/*.db
 backend/uploads/
 backend/uvicorn*.log
 backend/test.db
+backend/.pytest_cache/
+local.properties
