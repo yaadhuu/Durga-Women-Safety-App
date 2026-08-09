@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Centralized API client. Single Dio instance shared across all services.
@@ -30,8 +31,9 @@ class ApiClient {
     final dio = Dio(
       BaseOptions(
         baseUrl: baseUrl,
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 15),
+        sendTimeout: const Duration(seconds: 15),
         headers: {'Content-Type': 'application/json'},
       ),
     );
@@ -46,12 +48,23 @@ class ApiClient {
           }
           handler.next(options);
         },
-        onError: (error, handler) {
-          // 401 errors could trigger a logout in the future
+        onError: (error, handler) async {
+          // FIX: this was an empty passthrough - an expired/invalid token
+          // left the user stuck on a broken home screen forever. Clear the
+          // stored token on 401 so AuthGate falls back to the login screen.
+          if (error.response?.statusCode == 401) {
+            await storage.delete(key: _tokenKey);
+          }
           handler.next(error);
         },
       ),
     );
+
+    if (kDebugMode) {
+      dio.interceptors.add(
+        LogInterceptor(requestBody: true, responseBody: true),
+      );
+    }
 
     _instance = ApiClient._internal(dio, storage);
     return _instance!;
