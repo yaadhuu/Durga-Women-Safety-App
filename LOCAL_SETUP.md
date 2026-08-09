@@ -1,130 +1,88 @@
-# 🛠️ DURGA Safety App - Local Development & Setup Guide
+# DURGA Safety App — Local Development & Setup Guide
 
-This document provides complete instructions for setting up, configuring, and running the DURGA Women Safety Application backend and frontend locally without Docker across **Android Emulators, iOS Simulators, Desktop/Web, and Physical Phones**.
-
----
-
-## 📋 Prerequisites
-
-1. **Python 3.12+**
-2. **PostgreSQL 16+** (or SQLite `sqlite:///./test.db` for zero-setup local runs)
-3. **Flutter SDK 3.x / Dart SDK 3.x**
-4. **Android Studio / VS Code** (with Flutter & Dart plugins)
+Complete instructions for running the backend and frontend locally, without Docker, across Android Emulators, iOS Simulators, Desktop/Web, and physical phones.
 
 ---
 
-## 🗄️ Database Setup (One-Time)
+## Quick start (3 commands)
 
-1. Connect to your local PostgreSQL instance:
-   ```bash
-   psql -U postgres
-   ```
-2. Create the application database:
-   ```sql
-   CREATE DATABASE durga_db;
-   ```
-3. Copy the example environment configuration in `backend/`:
-   ```bash
-   cd backend
-   cp .env.example .env     # On Linux / macOS
-   copy .env.example .env   # On Windows
-   ```
-4. Verify database credentials inside `backend/.env`:
-   ```env
-   DATABASE_URL=postgresql+psycopg://durga:durga_secret@localhost:5432/durga_db
-   ```
-   *(Or for zero-dependency local runs: `DATABASE_URL=sqlite:///./test.db`)*
+Prerequisites: Python 3.12+, Flutter SDK 3.x, and (optionally) PostgreSQL 16+ — SQLite is the zero-setup default.
 
----
-
-## 📱 Multi-Device Target Reference
-
-| Target Environment | `API_BASE_URL` | CLI Parameter |
-| :--- | :--- | :--- |
-| **Android Emulator** | `http://10.0.2.2:8000/api/v1` | *(Default — no flag needed)* |
-| **iOS Simulator** | `http://127.0.0.1:8000/api/v1` | `--dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1` |
-| **Desktop / Web** | `http://127.0.0.1:8000/api/v1` | `--dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1` |
-| **Physical Phone** | `http://<LAN_IP>:8000/api/v1` | `--dart-define=API_BASE_URL=http://<LAN_IP>:8000/api/v1` |
-
----
-
-## 🚀 Running the App (One-Command CLI)
-
-### 1. Start Backend (Terminal 1)
 ```bash
-# macOS / Linux:
-backend/run_local.sh
+# 1. Backend (macOS/Linux: run_local.sh, Windows: run_local.bat)
+backend/run_local.sh      # creates venv, creates .env from .env.example if missing, boots on :8000
 
-# Windows:
-backend\run_local.bat
+# 2. Frontend, in a second terminal (macOS/Linux: run_frontend.sh, Windows: run_frontend.bat)
+scripts/run_frontend.sh   # flutter pub get, lists devices, launches the app
+
+# 3. Or both at once, from the repo root
+./run_all.sh              # macOS/Linux
+run_all.bat                # Windows
 ```
-*What this script does:*
-- Checks and sets up Python virtual environment (`venv`) automatically.
-- Installs dependencies from `requirements.txt` if needed.
-- Confirms `backend/.env` exists.
-- Runs database migrations (`alembic upgrade head`).
-- Launches FastAPI server at `http://localhost:8000`.
 
-### 2. Start Frontend (Terminal 2)
-```bash
-# macOS / Linux:
-scripts/run_frontend.sh
-
-# Windows:
-scripts\run_frontend.bat
-```
-*What this script does:*
-- Runs `flutter pub get`.
-- Lists all connected devices and emulators.
-- Prompts to select environment (1: Android Emulator, 2: iOS Simulator/Desktop, 3: Physical Phone).
-- Launches Flutter app targeting the selected device seamlessly.
+The backend needs zero configuration to start: `app/config.py` gives every setting a working default (SQLite, a dev `SECRET_KEY`, permissive CORS). `.env` is optional — the scripts create one from `.env.example` for you, but deleting it entirely still works.
 
 ---
 
-## 💻 Running via IDEs
+## IDE workflows
 
-### VS Code (One-Click Launch & Debug)
-1. **Run Task (Start Everything)**:
-   - Press `Ctrl+Shift+P` (Windows/Linux) or `Cmd+Shift+P` (macOS) ➔ **Tasks: Run Task** ➔ **Start Everything**.
-2. **Run & Debug (F5)**:
-   - Open VS Code **Run & Debug** tab (`Ctrl+Shift+D` / `Cmd+Shift+D`).
-   - Select configuration:
-     - `DURGA App (Android Emulator)`
-     - `DURGA App (iOS Simulator / Desktop / Web)`
-     - `DURGA App (Physical Phone - Change IP in args)`
-   - Press **F5** to start debugging.
+### VS Code / Antigravity
+
+- **`Ctrl+Shift+B`** (Cmd+Shift+B on macOS) runs **"Start Everything"** — backend and frontend launch in parallel, each in its own dedicated terminal tab.
+- **`F5`** opens Run & Debug. Pick a compound to start both with real backend breakpoints:
+  - `DURGA: Backend + Android App`
+  - `DURGA: Backend + Web App`
+  - `DURGA: Backend + Desktop App`
+  - Or a single config: `Backend (FastAPI)`, `DURGA App (Android Emulator)`, `DURGA App (Chrome/Web)`, `DURGA App (Physical Phone - Change IP in args)`.
+- Other tasks available via **Tasks: Run Task**: `Seed helplines`, `Reset database`, `Run backend tests`.
+- Recommended extensions (prompted on open): Dart, Flutter, Python, debugpy.
+
+### Android Studio
+
+Three run configurations are committed under `.run/` and appear automatically on a fresh clone — no manual setup:
+
+- **Backend (FastAPI)** — runs uvicorn with the correct working directory and interpreter.
+- **Durga (Flutter)** — `flutter run` with `--dart-define=API_BASE_URL=...` for the Android emulator.
+- **Backend + App** — a compound running both together.
+
+For a physical device or a different emulator target, edit the Flutter config's "Additional run args" to match the device/URL table below.
 
 ---
 
-### Android Studio Run/Debug Configurations
+## Device → URL matrix
 
-For developers using Android Studio, follow these steps to configure your Run/Debug configurations:
+| Target Environment | `API_BASE_URL` |
+| :--- | :--- |
+| **Android Emulator** | `http://10.0.2.2:8000/api/v1` *(default)* |
+| **iOS Simulator** | `http://127.0.0.1:8000/api/v1` |
+| **Desktop / Web** | `http://127.0.0.1:8000/api/v1` |
+| **Physical Phone** | `http://<your-LAN-IP>:8000/api/v1` |
 
-#### Configuration 1: Start Backend from Android Studio
-1. Open the project in Android Studio.
-2. From the main menu bar, navigate to: **Run** ➔ **Edit Configurations...**
-3. In the top-left of the dialog, click the **+** (Add New Configuration) button.
-4. Select **Shell Script** from the dropdown list.
-5. Fill in the following fields:
-   - **Name**: `Start Backend`
-   - **Execute**: Select **Script file**
-   - **Script path**: Browse to and select `backend/run_local.sh` (Linux/macOS) or `backend\run_local.bat` (Windows).
-   - **Working directory**: Select your project's `backend` folder.
-6. Click **Apply**. Now you can start the FastAPI backend server directly from Android Studio's top Run toolbar button.
+Physical phones must be on the same Wi-Fi network as your dev machine, and your machine's LAN IP must be added to `android/app/src/main/res/xml/network_security_config.xml` (see Troubleshooting below).
 
-#### Configuration 2: Flutter App (Multi-Device Setup)
-1. In **Run** ➔ **Edit Configurations...**, select your existing Flutter run configuration (e.g., `main.dart`).
-2. **For Android Emulator (Default):**
-   - No additional arguments are required. The app defaults to `http://10.0.2.2:8000/api/v1`.
-3. **For iOS Simulator / Local Desktop:**
-   - Add to **Additional run args**:
-     ```text
-     --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1
-     ```
-4. **For Physical Device Testing:**
-   - Add to **Additional run args**:
-     ```text
-     --dart-define=API_BASE_URL=http://<YOUR_LAN_IP>:8000/api/v1
-     ```
-     *(Example: `--dart-define=API_BASE_URL=http://192.168.1.100:8000/api/v1`)*
-5. Click **Apply** and **OK**.
+---
+
+## Troubleshooting
+
+**`CLEARTEXT communication to 10.0.2.2 not permitted`**
+Android 9+ blocks plain HTTP by default. This is handled for the emulator/localhost by `android/app/src/main/res/xml/network_security_config.xml`. If you're hitting this on a physical device over your LAN, add your machine's exact IP as a `<domain>` entry in that file — Android's network security config does not support CIDR ranges like `192.168.*`, so a wildcard can't be used.
+
+**`Connection refused` on the emulator**
+Use `10.0.2.2`, not `localhost` — the Android emulator maps `10.0.2.2` to your host machine's `localhost`. `localhost` inside the emulator refers to the emulator itself.
+
+**`ValidationError: DATABASE_URL Field required` (or `SECRET_KEY Field required`)**
+This meant an old checkout without dev defaults in `app/config.py`. On current code the app boots with defaults and no `.env` at all; if you still see this, you likely have a stray `.env` with a partial/invalid value — delete it and let `run_local.sh`/`.bat` regenerate it from `.env.example`.
+
+**`no such table`**
+On SQLite (the default), tables are created automatically at startup — restart the backend. On Postgres, run `alembic upgrade head` from `backend/` (or use the "Seed helplines" task, which also calls `create_all`).
+
+**CORS errors in the browser console**
+Check `CORS_ORIGINS` in `backend/.env`. It defaults to `*` (all origins) for local dev; if you've narrowed it for testing, make sure your frontend's actual origin is included.
+
+**Login failing after upgrading from an older checkout**
+The password hashing scheme changed (SHA-256 pre-hash before bcrypt, to avoid bcrypt's 72-byte truncation bug) — old password hashes are no longer valid. Delete `backend/durga.db` (or use the "Reset database" task) and re-register.
+
+**Other useful facts**
+- `GET /health` reports real DB connectivity — `{"database": "connected"}` means the app can actually reach the database, not just that it started.
+- `backend/requests.http` has a click-to-run smoke test of the whole API if you use the VS Code REST Client extension.
+- `backend/API.md` documents every endpoint: method, path, auth requirement, request/response shape, status codes.
