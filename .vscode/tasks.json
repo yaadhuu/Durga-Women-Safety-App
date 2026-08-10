@@ -74,15 +74,15 @@
     {
       "label": "Seed helplines",
       "type": "shell",
-      "command": "venv/Scripts/python -m scripts.seed_helplines",
+      "command": ".venv/Scripts/python -m scripts.seed_helplines",
       "options": {
         "cwd": "${workspaceFolder}/backend"
       },
       "linux": {
-        "command": "venv/bin/python -m scripts.seed_helplines"
+        "command": ".venv/bin/python -m scripts.seed_helplines"
       },
       "osx": {
-        "command": "venv/bin/python -m scripts.seed_helplines"
+        "command": ".venv/bin/python -m scripts.seed_helplines"
       },
       "problemMatcher": [],
       "presentation": {
@@ -111,15 +111,15 @@
     {
       "label": "Run backend tests",
       "type": "shell",
-      "command": "venv/Scripts/python -m pytest -v",
+      "command": ".venv/Scripts/python -m pytest -v",
       "options": {
         "cwd": "${workspaceFolder}/backend"
       },
       "linux": {
-        "command": "venv/bin/python -m pytest -v"
+        "command": ".venv/bin/python -m pytest -v"
       },
       "osx": {
-        "command": "venv/bin/python -m pytest -v"
+        "command": ".venv/bin/python -m pytest -v"
       },
       "problemMatcher": [],
       "presentation": {

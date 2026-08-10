@@ -10,7 +10,7 @@ Prerequisites: Python 3.12+, Flutter SDK 3.x, and (optionally) PostgreSQL 16+ â€
 
 ```bash
 # 1. Backend (macOS/Linux: run_local.sh, Windows: run_local.bat)
-backend/run_local.sh      # creates venv, creates .env from .env.example if missing, boots on :8000
+backend/run_local.sh      # creates .venv, creates .env from .env.example if missing, boots on :8000
 
 # 2. Frontend, in a second terminal (macOS/Linux: run_frontend.sh, Windows: run_frontend.bat)
 scripts/run_frontend.sh   # flutter pub get, lists devices, launches the app
@@ -21,6 +21,12 @@ run_all.bat                # Windows
 ```
 
 The backend needs zero configuration to start: `app/config.py` gives every setting a working default (SQLite, a dev `SECRET_KEY`, permissive CORS). `.env` is optional â€” the scripts create one from `.env.example` for you, but deleting it entirely still works.
+
+To confirm everything actually works end-to-end (boots with no `.env`, CORS, validation, auth, timestamps, threat scoring), run the smoke test from the repo root:
+
+```powershell
+.\verify.ps1
+```
 
 ---
 

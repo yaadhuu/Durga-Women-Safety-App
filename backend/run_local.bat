@@ -12,21 +12,21 @@ set PYTHONPATH=.
 
 rem ------------------------------------------------------------------------------
 rem Step 1: Virtual Environment Setup (Idempotent)
-rem Check if venv exists. If missing, create it and install requirements.txt.
+rem Check if .venv exists. If missing, create it and install requirements.txt.
 rem ------------------------------------------------------------------------------
-if exist "venv\Scripts\activate.bat" (
+if exist ".venv\Scripts\activate.bat" (
     echo [+] Virtual environment found. Activating...
-    call venv\Scripts\activate.bat
+    call .venv\Scripts\activate.bat
 ) else (
-    echo [+] Virtual environment not found. Creating venv...
-    python -m venv venv
+    echo [+] Virtual environment not found. Creating .venv...
+    python -m venv .venv
     if errorlevel 1 (
         echo [!] ERROR: Failed to create virtual environment using 'python'.
         echo [!] Please verify Python is installed and added to PATH.
         exit /b 1
     )
     echo [+] Activating virtual environment...
-    call venv\Scripts\activate.bat
+    call .venv\Scripts\activate.bat
     echo [+] Installing backend dependencies from requirements.txt...
     pip install -r requirements.txt
 )

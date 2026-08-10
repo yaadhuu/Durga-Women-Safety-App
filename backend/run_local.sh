@@ -14,15 +14,15 @@ export PYTHONPATH=.
 
 # ------------------------------------------------------------------------------
 # Step 1: Virtual Environment Setup (Idempotent)
-# Check if venv exists. If missing, create it and install requirements.
+# Check if .venv exists. If missing, create it and install requirements.
 # ------------------------------------------------------------------------------
-if [ -d "venv" ]; then
+if [ -d ".venv" ]; then
     echo "[+] Virtual environment found. Activating..."
-    source venv/bin/activate
+    source .venv/bin/activate
 else
-    echo "[+] Virtual environment not found. Creating venv..."
-    python3 -m venv venv
-    source venv/bin/activate
+    echo "[+] Virtual environment not found. Creating .venv..."
+    python3 -m venv .venv
+    source .venv/bin/activate
     echo "[+] Installing dependencies from requirements.txt..."
     pip install -r requirements.txt
 fi

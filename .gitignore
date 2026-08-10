@@ -46,11 +46,14 @@ app.*.map.json
 
 # Python Backend
 backend/.env
+# Belt and braces: only backend/.venv/ should ever exist, but ignore both
+# names so a stray `venv` created by habit never gets committed either.
+backend/.venv/
 backend/venv/
 **/__pycache__/
-backend/*.db
-backend/uploads/
+**/*.db
+backend/uploads/*
+!backend/uploads/.gitkeep
 backend/uvicorn*.log
-backend/test.db
-backend/.pytest_cache/
+**/.pytest_cache/
 local.properties
