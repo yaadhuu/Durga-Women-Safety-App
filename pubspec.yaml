@@ -6,7 +6,10 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.12.2
+  # FIX: was ^3.12.2, but installed Flutter SDK on this machine ships Dart
+  # 3.8.1 - loosened lower bound so `flutter pub get` resolves. Raise back
+  # once the toolchain is on Dart 3.12+.
+  sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
   flutter:

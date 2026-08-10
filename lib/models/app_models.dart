@@ -133,7 +133,7 @@ class Helpline {
   final String phone;
   final String? category;
 
-  Helpline({
+  const Helpline({
     required this.id,
     required this.name,
     required this.phone,

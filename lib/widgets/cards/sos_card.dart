@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 import '../../theme/colors.dart';
 
 class SosCard extends StatelessWidget {
-
   final VoidCallback onPressed;
+  final bool isSending;
 
   const SosCard({
     super.key,
     required this.onPressed,
+    this.isSending = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onPressed,
+      onTap: isSending ? null : onPressed,
 
       child: Container(
         height: 210,
@@ -21,39 +22,46 @@ class SosCard extends StatelessWidget {
         margin: const EdgeInsets.all(20),
 
         decoration: BoxDecoration(
-          color: AppColors.sosRed,
+          color: isSending ? AppColors.sosRed.withValues(alpha: 0.7) : AppColors.sosRed,
           borderRadius: BorderRadius.circular(32),
         ),
 
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
 
           children: [
-
             CircleAvatar(
               radius: 30,
               backgroundColor: Colors.white,
-              child: Icon(
-                Icons.priority_high,
-                color: AppColors.sosRed,
-                size: 34,
-              ),
+              child: isSending
+                  ? const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        color: AppColors.sosRed,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.priority_high,
+                      color: AppColors.sosRed,
+                      size: 34,
+                    ),
             ),
 
-            SizedBox(height: 18),
+            const SizedBox(height: 18),
 
             Text(
-              "SEND SOS ALERT",
-              style: TextStyle(
+              isSending ? "SENDING SOS..." : "SEND SOS ALERT",
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 34,
                 fontWeight: FontWeight.bold,
               ),
             ),
 
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
 
-            Text(
+            const Text(
               "Instant alert to all trusted contacts",
               style: TextStyle(
                 color: Colors.white70,

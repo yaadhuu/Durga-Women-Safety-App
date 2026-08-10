@@ -117,24 +117,25 @@ Upcoming feature.
 
 # ✅ Feature Status
 
-Honest scoping of what's implemented vs. proposed:
+Honest scoping of what's implemented vs. proposed. "Backend" means the API endpoint exists and is tested; "Frontend" means a real screen/widget calls it — no more static mockups with backend endpoints sitting unused.
 
-| Feature | Status |
-|---|---|
-| SOS trigger / resolve / history | ✅ Implemented |
-| Trusted contacts (CRUD, 10-contact cap) | ✅ Implemented |
-| Live location (GPS, share, open in Maps) | ✅ Implemented |
-| Evidence upload/list/download/delete | ✅ Implemented |
-| Journey tracking (start/active/stop) | ✅ Implemented |
-| Emergency helplines (DB-backed) | ✅ Implemented |
-| Keyword-based threat triage | ✅ Implemented (rule-based, **not** AI) |
-| Firebase Cloud Messaging push alerts | 🚧 Config exists, unimplemented |
-| Google Maps rendering (map key wiring) | 🚧 Dependency + key plumbing exists, no map screen |
-| AI safety chatbot | 📋 Proposed, not started |
-| Predictive/AI threat detection | 📋 Proposed, not started |
-| Wearable / Bluetooth panic button | 📋 Proposed, not started |
-| Offline SOS support | 📋 Proposed, not started |
-| Multi-language support | 📋 Proposed, not started |
+| Feature | Backend | Frontend |
+|---|---|---|
+| SOS trigger / resolve / history | ✅ | ✅ Home SOS button + FAB trigger; Safety tab shows history, resolves alerts |
+| Trusted contacts (CRUD, 10-contact cap) | ✅ | ✅ Home contacts card — list, add, delete |
+| Live location (GPS, share, open in Maps) | — | ✅ Home location card — real device GPS, refresh, open in Maps |
+| Evidence upload/list/download/delete | ✅ | ✅ Home evidence card — camera/video capture uploads, lists, deletes |
+| Journey tracking (start/active/stop) | ✅ | ✅ SafeZone tab — start/stop with live status |
+| Emergency helplines (DB-backed) | ✅ | ✅ Home quick-dial buttons + full list on Safety tab |
+| Keyword-based threat triage | ✅ | ✅ Home threat card (rule-based, **not** AI) |
+| User profile / logout | ✅ | ✅ Settings tab + header account menu |
+| Firebase Cloud Messaging push alerts | 🚧 Config exists, unimplemented | — |
+| Google Maps rendering (map key wiring) | — | 🚧 Dependency + key plumbing exists, no in-app map view |
+| AI safety chatbot | 📋 Proposed | 📋 Proposed |
+| Predictive/AI threat detection | 📋 Proposed | 📋 Proposed |
+| Wearable / Bluetooth panic button | 📋 Proposed | 📋 Proposed |
+| Offline SOS support | 📋 Proposed | 📋 Proposed |
+| Multi-language support | 📋 Proposed | 📋 Proposed |
 
 ---
 
@@ -215,7 +216,7 @@ Packages used
 
 ### Quick Start (Local, No Docker, No Setup)
 
-The backend boots with zero configuration — SQLite by default, every setting has a dev default. See [LOCAL_SETUP.md](LOCAL_SETUP.md) for the full guide, IDE workflows, and troubleshooting.
+The backend boots with zero configuration — SQLite by default, every setting has a dev default. See [LOCAL_SETUP.md](LOCAL_SETUP.md) for the full quick-reference guide, IDE workflows, and troubleshooting — or [HOWTORUN.md](HOWTORUN.md) for a walkthrough of *why* each piece works the way it does, written for learning the codebase rather than just copy-pasting commands.
 
 ```bash
 backend/run_local.sh      # macOS/Linux — Windows: backend\run_local.bat
@@ -260,17 +261,19 @@ See the Feature Status table above for what's proposed vs. implemented. Near-ter
 User Opens App
         │
         ▼
- Home Dashboard
+   Login / Register
         │
-        ├──────────► SOS Alert
+        ▼
+ Home Dashboard ──┬─► SOS Alert (real-time trigger)
+                  ├─► Threat Analysis
+                  ├─► Live Location
+                  ├─► Trusted Contacts
+                  ├─► Evidence Collection
+                  └─► Emergency Calls
         │
-        ├──────────► Threat Analysis
-        │
-        ├──────────► Live Location
-        │
-        ├──────────► Evidence Collection
-        │
-        └──────────► Emergency Calls
+        ├─► Safety tab    — SOS history + helplines
+        ├─► SafeZone tab  — journey start/active/stop
+        └─► Settings tab  — profile + logout
 ```
 
 ---
