@@ -12,21 +12,21 @@ set PYTHONPATH=.
 
 rem ------------------------------------------------------------------------------
 rem Step 1: Virtual Environment Setup (Idempotent)
-rem Check if venv exists. If missing, create it and install requirements.txt.
+rem Check if .venv exists. If missing, create it and install requirements.txt.
 rem ------------------------------------------------------------------------------
-if exist "venv\Scripts\activate.bat" (
+if exist ".venv\Scripts\activate.bat" (
     echo [+] Virtual environment found. Activating...
-    call venv\Scripts\activate.bat
+    call .venv\Scripts\activate.bat
 ) else (
-    echo [+] Virtual environment not found. Creating venv...
-    python -m venv venv
+    echo [+] Virtual environment not found. Creating .venv...
+    python -m venv .venv
     if errorlevel 1 (
         echo [!] ERROR: Failed to create virtual environment using 'python'.
         echo [!] Please verify Python is installed and added to PATH.
         exit /b 1
     )
     echo [+] Activating virtual environment...
-    call venv\Scripts\activate.bat
+    call .venv\Scripts\activate.bat
     echo [+] Installing backend dependencies from requirements.txt...
     pip install -r requirements.txt
 )
@@ -40,31 +40,49 @@ if errorlevel 1 (
 
 rem ------------------------------------------------------------------------------
 rem Step 2: Environment Configuration (.env Check)
-rem Confirm backend\.env exists. If missing, exit with instructions.
+rem FIX: this used to exit with an error if .env was missing. Auto-create it
+rem from .env.example instead - the app boots with dev defaults either way.
 rem ------------------------------------------------------------------------------
 if not exist ".env" (
-    echo.
-    echo [!] ERROR: backend\.env file is missing!
-    echo [!] Please copy backend\.env.example to backend\.env before starting the server.
-    echo [!] Run command: copy .env.example .env
-    echo.
-    exit /b 1
+    if exist ".env.example" (
+        copy /y ".env.example" ".env" >nul
+        echo [+] backend\.env created from .env.example.
+    ) else (
+        echo [!] No .env or .env.example found - continuing with built-in dev defaults.
+    )
+) else (
+    echo [+] backend\.env verified.
 )
-echo [+] backend\.env verified.
 
 rem ------------------------------------------------------------------------------
-rem Step 3: Run Database Migrations
-rem Apply all pending Alembic database migrations to head.
+rem Step 3: Apply schema
+rem Postgres: Alembic is the source of truth. SQLite: the app itself creates
+rem tables on startup, so Alembic is skipped there to keep a fresh clone
+rem friction-free. Detect via DATABASE_URL in .env.
 rem ------------------------------------------------------------------------------
-echo [+] Running Alembic database migrations (alembic upgrade head)...
-alembic upgrade head
-if errorlevel 1 (
-    echo.
-    echo [!] ERROR: Database migration / connection failed.
-    echo [!] If you are running locally without PostgreSQL running on port 5432:
-    echo [!] Set DATABASE_URL=sqlite:///./test.db inside backend\.env
-    echo.
-    exit /b 1
+set DB_URL=
+if exist ".env" (
+    for /f "usebackq tokens=1,* delims==" %%A in (".env") do (
+        if "%%A"=="DATABASE_URL" set DB_URL=%%B
+    )
+)
+if "%DB_URL%"=="" set DB_URL=sqlite:///./durga.db (built-in default)
+echo [+] DATABASE_URL: %DB_URL%
+
+echo %DB_URL% | findstr /i "postgres" >nul
+if %errorlevel%==0 (
+    echo [+] Postgres detected - running Alembic migrations ^(alembic upgrade head^)...
+    alembic upgrade head
+    if errorlevel 1 (
+        echo.
+        echo [!] ERROR: Database migration / connection failed.
+        echo [!] If you don't have PostgreSQL running locally, set
+        echo [!] DATABASE_URL=sqlite:///./durga.db in backend\.env instead.
+        echo.
+        exit /b 1
+    )
+) else (
+    echo [+] SQLite detected - tables are created automatically on startup, skipping Alembic.
 )
 
 rem ------------------------------------------------------------------------------

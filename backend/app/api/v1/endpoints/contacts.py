@@ -11,7 +11,13 @@ from app.schemas.features import ContactCreate, ContactUpdate, ContactResponse
 
 router = APIRouter()
 
-@router.get("/", response_model=List[ContactResponse])
+MAX_CONTACTS_PER_USER = 10
+
+# FIX: routes were registered as "/" only, so a client requesting "/contacts"
+# (no trailing slash) got a 307 redirect. Harmless on curl, fatal on Flutter
+# Web where browsers refuse to follow redirects during a CORS preflight.
+@router.get("", response_model=List[ContactResponse])
+@router.get("/", response_model=List[ContactResponse], include_in_schema=False)
 def get_contacts(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -20,20 +26,37 @@ def get_contacts(
     contacts = db.query(Contact).filter(Contact.user_id == current_user.id).all()
     return contacts
 
-@router.post("/", response_model=ContactResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=ContactResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=ContactResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
 def create_contact(
     contact_in: ContactCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     """Create a new contact."""
+    existing_count = db.query(Contact).filter(Contact.user_id == current_user.id).count()
+    if existing_count >= MAX_CONTACTS_PER_USER:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Maximum of {MAX_CONTACTS_PER_USER} emergency contacts reached",
+        )
+
+    dup = db.query(Contact).filter(
+        Contact.user_id == current_user.id, Contact.phone == contact_in.phone
+    ).first()
+    if dup:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Contact with this phone number already exists")
+
     contact = Contact(**contact_in.model_dump(), user_id=current_user.id)
     db.add(contact)
     db.commit()
     db.refresh(contact)
     return contact
 
-@router.put("/{contact_id}", response_model=ContactResponse)
+# FIX: ContactUpdate previously inherited required fields from ContactBase,
+# so exclude_unset=True was dead code - {"name": "X"} alone 422'd. Now that
+# ContactUpdate is a standalone all-Optional model, PATCH does a real partial update.
+@router.patch("/{contact_id}", response_model=ContactResponse)
 def update_contact(
     contact_id: uuid.UUID,
     contact_in: ContactUpdate,

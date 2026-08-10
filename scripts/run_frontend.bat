@@ -8,6 +8,15 @@ rem Change directory to repo root (parent of scripts\)
 cd /d "%~dp0.."
 
 rem ------------------------------------------------------------------------------
+rem Step 0: Warn if the backend isn't reachable on :8000 yet
+rem ------------------------------------------------------------------------------
+curl -s -o nul -m 2 http://127.0.0.1:8000/health
+if errorlevel 1 (
+    echo [!] WARNING: backend not detected on http://127.0.0.1:8000 - start it first ^(run_local.bat^).
+    echo.
+)
+
+rem ------------------------------------------------------------------------------
 rem Step 1: Fetch Flutter Dependencies
 rem ------------------------------------------------------------------------------
 echo [+] Running flutter pub get...

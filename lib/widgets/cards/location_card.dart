@@ -1,8 +1,76 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../theme/colors.dart';
 
-class LocationCard extends StatelessWidget {
-  const LocationCard({super.key});
+class LocationCard extends StatefulWidget {
+  final void Function(Position position)? onLocationChanged;
+
+  const LocationCard({super.key, this.onLocationChanged});
+
+  @override
+  State<LocationCard> createState() => _LocationCardState();
+}
+
+class _LocationCardState extends State<LocationCard> {
+  Position? position;
+  bool isLoading = false;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    refresh();
+  }
+
+  Future<void> refresh() async {
+    setState(() {
+      isLoading = true;
+      error = null;
+    });
+
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('Location services are turned off');
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw Exception('Location permission denied');
+      }
+
+      final pos = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+      setState(() {
+        position = pos;
+      });
+      widget.onLocationChanged?.call(pos);
+    } catch (e) {
+      setState(() {
+        error = e.toString().replaceFirst('Exception: ', '');
+      });
+    } finally {
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
+
+  Future<void> openMaps() async {
+    if (position == null) return;
+    final uri = Uri.parse(
+      'https://maps.google.com/?q=${position!.latitude},${position!.longitude}',
+    );
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,48 +91,53 @@ class LocationCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           const Row(
             children: [
-
-              Icon(
-                Icons.location_on,
-                color: Colors.red,
-              ),
-
+              Icon(Icons.location_on, color: Colors.red),
               SizedBox(width: 10),
-
               Text(
                 "Live Location",
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
             ],
           ),
 
           const SizedBox(height: 25),
 
+          if (error != null)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              margin: const EdgeInsets.only(bottom: 15),
+              decoration: BoxDecoration(
+                color: Colors.orange.shade50,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                error!,
+                style: TextStyle(color: Colors.orange.shade800),
+              ),
+            ),
+
           Row(
             children: [
-
               Expanded(
                 child: _infoCard(
                   "LATITUDE",
-                  "13.0827",
+                  position != null
+                      ? position!.latitude.toStringAsFixed(4)
+                      : "—",
                 ),
               ),
-
               const SizedBox(width: 15),
-
               Expanded(
                 child: _infoCard(
                   "LONGITUDE",
-                  "80.2707",
+                  position != null
+                      ? position!.longitude.toStringAsFixed(4)
+                      : "—",
                 ),
               ),
-
             ],
           ),
 
@@ -72,24 +145,27 @@ class LocationCard extends StatelessWidget {
 
           Row(
             children: [
-
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.refresh),
+                  onPressed: isLoading ? null : refresh,
+                  icon: isLoading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh),
                   label: const Text("Refresh"),
                   style: ElevatedButton.styleFrom(
                     minimumSize: const Size(0, 58),
                   ),
                 ),
               ),
-
               const SizedBox(width: 15),
-
               Expanded(
                 flex: 2,
                 child: ElevatedButton.icon(
-                  onPressed: () {},
+                  onPressed: position == null ? null : openMaps,
                   icon: const Icon(Icons.map),
                   label: const Text("Open Maps"),
                   style: ElevatedButton.styleFrom(
@@ -99,10 +175,8 @@ class LocationCard extends StatelessWidget {
                   ),
                 ),
               ),
-
             ],
-          )
-
+          ),
         ],
       ),
     );
@@ -118,25 +192,15 @@ class LocationCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           Text(
             title,
-            style: const TextStyle(
-              color: Colors.grey,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 10),
-
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-            ),
-          )
-
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          ),
         ],
       ),
     );

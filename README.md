@@ -43,17 +43,16 @@ The app combines real-time location services, emergency contact management, evid
 
 ---
 
-## 🤖 AI Threat Analysis
+## 🔎 Keyword-Based Threat Triage
 
-Analyze the user's situation based on entered keywords.
+> **Note:** this is rule-based keyword scoring, not AI/ML. There is no model or training involved — see the honest feature status table below.
+
+Word-boundary matches free text against a weighted keyword list.
 
 Example keywords:
 
-- Help
-- Attack
-- Threat
-- Followed
-- Harassment
+- Help, scared, alone, unsafe (Medium)
+- Danger, attack, threat, followed, harassment (High)
 
 Displays
 
@@ -116,7 +115,29 @@ Upcoming feature.
 
 ---
 
+# ✅ Feature Status
 
+Honest scoping of what's implemented vs. proposed. "Backend" means the API endpoint exists and is tested; "Frontend" means a real screen/widget calls it — no more static mockups with backend endpoints sitting unused.
+
+| Feature | Backend | Frontend |
+|---|---|---|
+| SOS trigger / resolve / history | ✅ | ✅ Home SOS button + FAB trigger; Safety tab shows history, resolves alerts |
+| Trusted contacts (CRUD, 10-contact cap) | ✅ | ✅ Home contacts card — list, add, delete |
+| Live location (GPS, share, open in Maps) | — | ✅ Home location card — real device GPS, refresh, open in Maps |
+| Evidence upload/list/download/delete | ✅ | ✅ Home evidence card — camera/video capture uploads, lists, deletes |
+| Journey tracking (start/active/stop) | ✅ | ✅ SafeZone tab — start/stop with live status |
+| Emergency helplines (DB-backed) | ✅ | ✅ Home quick-dial buttons + full list on Safety tab |
+| Keyword-based threat triage | ✅ | ✅ Home threat card (rule-based, **not** AI) |
+| User profile / logout | ✅ | ✅ Settings tab + header account menu |
+| Firebase Cloud Messaging push alerts | 🚧 Config exists, unimplemented | — |
+| Google Maps rendering (map key wiring) | — | 🚧 Dependency + key plumbing exists, no in-app map view |
+| AI safety chatbot | 📋 Proposed | 📋 Proposed |
+| Predictive/AI threat detection | 📋 Proposed | 📋 Proposed |
+| Wearable / Bluetooth panic button | 📋 Proposed | 📋 Proposed |
+| Offline SOS support | 📋 Proposed | 📋 Proposed |
+| Multi-language support | 📋 Proposed | 📋 Proposed |
+
+---
 
 # 🏗️ Project Structure
 
@@ -193,46 +214,44 @@ Packages used
 
 ### Backend (FastAPI API Server)
 
-### Quick Start (Local, No Docker)
-1. **One-time Setup:** Create local Postgres DB `durga_db` and copy `backend/.env.example` to `backend/.env` (see [LOCAL_SETUP.md](LOCAL_SETUP.md) for full guide).
-2. **Everyday Run (Choose one):**
-   - **VS Code:** Press `Ctrl+Shift+P` (or `Cmd+Shift+P`) ➔ **Tasks: Run Task** ➔ **Start Everything**.
-   - **CLI (Two Terminals):**
-     - Terminal 1 (Backend): `backend/run_local.sh` (or `backend\run_local.bat` on Windows)
-     - Terminal 2 (Frontend): `scripts/run_frontend.sh` (or `scripts\run_frontend.bat` on Windows)
+### Quick Start (Local, No Docker, No Setup)
 
-The backend code is located inside the `/backend` folder.
+The backend boots with zero configuration — SQLite by default, every setting has a dev default. See [LOCAL_SETUP.md](LOCAL_SETUP.md) for the full quick-reference guide, IDE workflows, and troubleshooting — or [HOWTORUN.md](HOWTORUN.md) for a walkthrough of *why* each piece works the way it does, written for learning the codebase rather than just copy-pasting commands.
 
-1. Go to the backend folder:
-   ```bash
-   cd backend
-   ```
-2. Make sure you copy `.env.example` to `.env` and fill in the necessary keys.
-3. Start the containers (PostgreSQL database + Python FastAPI app) using Docker Compose:
-   ```bash
-   docker compose up -d --build
-   ```
-4. Run database migrations:
-   ```bash
-   alembic upgrade head
-   ```
+```bash
+backend/run_local.sh      # macOS/Linux — Windows: backend\run_local.bat
+```
+
+Or run both frontend and backend together:
+- **VS Code:** `Ctrl+Shift+B` (Cmd+Shift+B on macOS) runs "Start Everything".
+- **CLI:** `./run_all.sh` (or `run_all.bat` on Windows) from the repo root.
+- **Android Studio:** the "Backend + App" run configuration (committed under `.run/`).
+
+Postgres is supported and production-ready — set `DATABASE_URL` in `backend/.env` and run `alembic upgrade head` — but it is opt-in, not required for local development.
+
+Optional Docker path (Postgres + API in containers):
+```bash
+cd backend
+docker compose up -d --build
+alembic upgrade head
+```
 
 ---
 
 # 📦 Requirements
 
 * **Frontend:** Flutter SDK 3.x, Dart SDK 3.x
-* **Backend:** Python 3.12+, Docker Desktop (for Postgres database)
+* **Backend:** Python 3.12+ (PostgreSQL and Docker are optional — SQLite is the local default)
 
 ---
 
 # 📌 Future Improvements
 
-* **Phase 3 Frontend Integration:** Complete wiring up the remaining UI screens to talk to the new FastAPI endpoints (In Progress).
-* **Native FCM Push Alerts:** Add Firebase setup to broadcast SOS notifications to emergency contacts (Planned).
-* **Cloud Evidence Storage:** Store uploaded audio/video clips securely on AWS S3 or Google Cloud (Planned).
-* **Rate Limiting & Abuse Prevention:** Implement brute-force protection on the Login and SOS endpoints.
-* **Offline Emergency Mode:** Allow triggering local SMS fallback if the network is disconnected.
+See the Feature Status table above for what's proposed vs. implemented. Near-term priorities:
+
+* **Native FCM Push Alerts:** wire up the existing `FCM_SERVER_KEY` config to actually notify emergency contacts.
+* **Cloud Evidence Storage:** move uploaded evidence off local disk to S3/GCS.
+* **Map screen:** use the now-wired `MAPS_API_KEY` to render live location and safe routes.
 
 ---
 
@@ -242,17 +261,19 @@ The backend code is located inside the `/backend` folder.
 User Opens App
         │
         ▼
- Home Dashboard
+   Login / Register
         │
-        ├──────────► SOS Alert
+        ▼
+ Home Dashboard ──┬─► SOS Alert (real-time trigger)
+                  ├─► Threat Analysis
+                  ├─► Live Location
+                  ├─► Trusted Contacts
+                  ├─► Evidence Collection
+                  └─► Emergency Calls
         │
-        ├──────────► Threat Analysis
-        │
-        ├──────────► Live Location
-        │
-        ├──────────► Evidence Collection
-        │
-        └──────────► Emergency Calls
+        ├─► Safety tab    — SOS history + helplines
+        ├─► SafeZone tab  — journey start/active/stop
+        └─► Settings tab  — profile + logout
 ```
 
 ---
